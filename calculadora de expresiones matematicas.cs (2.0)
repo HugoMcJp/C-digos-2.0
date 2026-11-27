@@ -1,50 +1,57 @@
 ﻿namespace proyecto4_calculadora
 {
+    // Clase que implementa una Pila (LIFO: el último en entrar es el primero en salir)
     public class pila
     {
-        private nodo tope;
+        // Puntero que siempre apunta al nodo que está hasta arriba de la pila
+        private nodo cima;
 
-
+        // Clase interna que representa cada eslabón (nodo) de la pila
         private class nodo
         {
-            public char dato;
-            public nodo siguiente;
+            public char dato;       // Guarda el carácter (operador o paréntesis)
+            public nodo siguiente;  // Apunta al nodo que está justo debajo
 
+            // Constructor: inicializa el nodo con su carácter
             public nodo(char dato)
             {
-                dato = dato;
+                this.dato = dato;
             }
         }
 
+        // Devuelve true si no hay elementos en la pila, o false si hay al menos uno
         public bool vacia()
         {
-            return tope == null;
+            return cima == null;
         }
 
+        // Agrega un nuevo carácter en la parte más alta de la pila (Push)
         public void apilar(char dato)
         {
-            nodo nuevo = new nodo(dato);
-            nuevo.siguiente = tope;
-            tope = nuevo;
+            nodo nuevo = new nodo(dato); // Crea un nodo con el carácter
+            nuevo.siguiente = cima;      // Enlaza el nuevo nodo con el que estaba arriba
+            cima = nuevo;                // Actualiza la cima para que sea el nuevo nodo
         }
 
+        // Saca y devuelve el carácter que está hasta arriba de la pila (Pop)
         public char desapilar()
         {
             if (vacia())
-                return '\0';
+                return '\0';             // Si está vacía, devuelve carácter nulo
 
-            char dato = tope.dato;
-            tope = tope.siguiente;
+            char dato = cima.dato;       // Guarda el carácter de la cima
+            cima = cima.siguiente;       // Baja la cima al siguiente nodo
 
-            return dato;
+            return dato;                 // Devuelve el carácter extraído
         }
 
+        // Mira cuál es el carácter que está hasta arriba sin sacarlo de la pila (Peek)
         public char tope()
         {
             if (vacia())
                 return '\0';
 
-            return tope.dato;
+            return cima.dato;
         }
     }
 }
@@ -55,74 +62,93 @@ namespace proyecto4_calculadora
 {
     internal class Program
     {
+        // Método que asigna un peso numérico a cada operador según la jerarquía matemática
         static int prioridad(char operador)
         {
             if (operador == '+' || operador == '-')
-                return 1;
+                return 1; // Suma y resta tienen prioridad baja
 
             if (operador == '*' || operador == '/')
-                return 2;
+                return 2; // Multiplicación y división tienen prioridad media
 
             if (operador == '^')
-                return 3;
+                return 3; // Potencia tiene la prioridad más alta
 
-            return 0;
+            return 0;     // Paréntesis u otros caracteres
         }
 
+        // Convierte una expresión normal/infija (ej. 3+4*2) a notación posfija (ej. 342*+)
         static string infijaAposFija(string expresion)
         {
-            pila pila = new pila();
-            string salida = "";
+            pila pila = new pila(); // Pila temporal para ordenar operadores y paréntesis
+            string salida = "";     // Cadena donde se va construyendo el resultado posfijo
 
-            foreach (char carter in expresion)
+            // Recorre la expresión matemática carácter por carácter
+            foreach (char caracter in expresion)
             {
-                if (char.isdigit(caracter))
+                // 1. Si es un número (0-9), pasa directamente al resultado final
+                if (char.IsDigit(caracter))
                 {
-                    salida + = caracter;
+                    salida += caracter;
                 }
-                else if (caracter ==´(´)
+                // 2. Si es un paréntesis que abre, se guarda en la pila para marcar un grupo
+                else if (caracter == '(')
                 {
                     pila.apilar(caracter);
                 }
-                else if (caracter ==´)´)
+                // 3. Si es un paréntesis que cierra, saca todos los operadores de la pila
+                //    y los pasa al resultado hasta encontrar su paréntesis de apertura '('
+                else if (caracter == ')')
                 {
-                    while (!pila.vacia() &&
-                        pila.tope()! =´(´)
+                    while (!pila.vacia() && pila.tope() != '(')
                     {
-                        salida + = pila.desapilar();
+                        salida += pila.desapilar();
                     }
 
-                    pila.desapilar();
+                    pila.desapilar(); // Elimina el '(' de la pila sin agregarlo al resultado
                 }
-                else if ("+-*/^".contains(caracter))
+                // 4. Si es un operador matemático (+, -, *, /, ^)
+                else if ("+-*/^".Contains(caracter))
                 {
-                    while (!pila.vacia()) salida + = pila.desapilar();
+                    // Mientras haya operadores en la pila con mayor o igual prioridad,
+                    // los saca y los envía al resultado antes de meter el nuevo operador
+                    while (!pila.vacia() && prioridad(pila.tope()) >= prioridad(caracter))
+                    {
+                        salida += pila.desapilar();
+                    }
 
-                    return salida;
-                }
-
-                static void Main()
-                {
-                    Console.WriteLine("===CALCULADORA===");
-
-                    Console.Write("expresion:");
-                    string expresion = Console.ReadLine();
-
-                    string posfija = infijaAposFija(expresion);
-
-                    console.WriteLine($"Posfija:{posfija}");
-
-                    console.readkey();
+                    // Guarda el operador actual en la pila
+                    pila.apilar(caracter);
                 }
             }
+
+            // Al terminar de leer toda la expresión, vacía los operadores que quedaron en la pila
+            while (!pila.vacia())
+            {
+                salida += pila.desapilar();
+            }
+
+            return salida; // Devuelve la expresión ya convertida a posfija
         }
 
+        // Punto de entrada principal del programa
+        static void Main()
+        {
+            Console.WriteLine("===CALCULADORA===");
 
+            // Pide al usuario que escriba la operación matemática
+            Console.Write("expresion:");
+            string expresion = Console.ReadLine();
 
+            // Llama al método de conversión y guarda el resultado
+            string posfija = infijaAposFija(expresion);
 
+            // Muestra la expresión convertida en pantalla
+            Console.WriteLine($"Posfija:{posfija}");
 
-
-
-
-
+            // Pausa la consola para que no se cierre al terminar
+            Console.ReadKey();
+        }
+    }
+}
 
