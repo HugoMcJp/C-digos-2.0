@@ -1,114 +1,125 @@
-﻿using System.Collections.Generic;
-using System.Security.Cryptography.X509Certificates;
-using System.Text.Json.Nodes;
-
 namespace proyecto5_navegador
 {
+    // Clase que implementa una Pila (LIFO: la última página guardada es la primera en salir)
+    // Sirve para almacenar el historial de navegación tanto hacia atrás como hacia adelante
     public class pila
     {
+        // Puntero que siempre señala la página más reciente en la parte superior de la pila
         private nodo tope;
 
+        // Clase interna que representa cada nodo (página web) dentro del historial
         private class nodo
         {
-            public string pagina;
-            public nodo siguiente;
+            public string pagina;    // URL o nombre de la página visitada
+            public nodo siguiente;   // Apunta a la página anterior en la pila
 
+            // Constructor: guarda la dirección de la página en el nodo
             public nodo(string pagina)
             {
-                pagina = pagina;
+                // Se agregó 'this.' porque sin él 'pagina = pagina' no guardaba ningún texto
+                this.pagina = pagina;
             }
         }
 
+        // Mete una nueva página en la parte superior de la pila
         public void push(string pagina)
         {
             nodo Nodo = new nodo(pagina);
-            Nodo.siguiente = tope;
-            tope = Nodo;
+            Nodo.siguiente = tope; // El nuevo nodo apunta a la página que estaba arriba
+            tope = Nodo;           // El nuevo nodo pasa a ser el nuevo tope
         }
 
+        // Saca y devuelve la página que está hasta arriba de la pila
         public string pop()
         {
             if (tope == null)
-                return null;
+                return null; // Si no hay páginas en el historial, devuelve null
 
-            string pagina = tope.pagina;
-            tope = tope.siguiente;
+            string pagina = tope.pagina; // Guarda el nombre de la página de arriba
+            tope = tope.siguiente;       // Baja el tope a la siguiente página
 
             return pagina;
         }
     }
 }
-
+using System; // Necesario para usar Console
 
 namespace proyecto5_navegador
 {
     internal class Program
     {
-        static pila atras = new pila();
-        static pila adelante = new pila();
+        // Dos pilas independientes para simular los botones del navegador:
+        static pila atras = new pila();    // Guarda las páginas visitadas antes de la actual
+        static pila adelante = new pila(); // Guarda las páginas de las que retrocedimos
 
+        // Almacena la página que se está viendo en este momento
         static string actual = "inicio";
 
+        // Punto de entrada principal del programa
         static void Main()
         {
             int opcion;
 
+            // Ciclo que mantiene activo el menú hasta que el usuario elija 0 (Salir)
             do
             {
                 Console.Clear();
-                Console.WriteLine("===NAVEGADOR===");
-                Console.WriteLine($"Pagina actual: {actual}");
-                Console.WriteLine("1. visitar pagina");
-                Console.WriteLine("2. atras");
-                Console.WriteLine("3. adelante");
-                Console.WriteLine("0. salir");
-                Console.Write("opcion: ");
+                Console.WriteLine("=== NAVEGADOR ===");
+                Console.WriteLine($"Página actual: {actual}");
+                Console.WriteLine("1. Visitar página");
+                Console.WriteLine("2. Atrás");
+                Console.WriteLine("3. Adelante");
+                Console.WriteLine("0. Salir");
+                Console.Write("Opción: ");
 
                 opcion = int.Parse(Console.ReadLine());
 
                 switch (opcion)
                 {
+                    // CASO 1: Navegar a una página nueva
                     case 1:
+                        // Guarda la página actual en el historial 'atras' antes de cambiar
                         atras.push(actual);
 
-                        Console.Write("nueva pagina: ");
-                        actual = Console.ReadLine();
+                        // Limpia el historial 'adelante' (como en un navegador real al abrir un link nuevo)
+                        adelante = new pila();
 
+                        Console.Write("Nueva página: ");
+                        actual = Console.ReadLine();
                         break;
 
+                    // CASO 2: Botón 'Atrás' del navegador
                     case 2:
+                        // Saca la última página visitada de la pila 'atras'
                         string anterior = atras.pop();
 
                         if (anterior != null)
                         {
+                            // Guarda la página actual en 'adelante' por si queremos volver a ella
                             adelante.push(actual);
-                            actual = anterior;
+                            actual = anterior; // Cambia a la página anterior
                         }
-
                         break;
 
+                    // CASO 3: Botón 'Adelante' del navegador
                     case 3:
+                        // Saca la página más reciente de la pila 'adelante'
                         string siguiente = adelante.pop();
 
                         if (siguiente != null)
                         {
+                            // Regresa la página actual a la pila 'atras'
                             atras.push(actual);
-                            actual = siguiente;
+                            actual = siguiente; // Avanza a la página siguiente
                         }
-
                         break;
                 }
 
             } while (opcion != 0);
-            }
+            // Se eliminó una llave de cierre '}' extra que sobraba al final del archivo
         }
     }
-
-
-
-
-          
-
+}
 
 
 
